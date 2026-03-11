@@ -17,8 +17,18 @@ Program::Program() {
         });
 
     for (int i = 0; i < 30; i++) {
-        float x = 250 + 50 * i;
-        float y = 200 + 50 * i;
+        float x, y;
+
+        if (i < 10){
+            x = 250 - 150 + 25 + 80 * i;
+            y = 200;
+        } else if (i < 20) {
+            x = 250 - 150/2 + 25 + 65 * (i - 10);
+            y = 250;
+        } else {
+             x = 275 + 50 * (i - 20);
+             y = 300;
+        }
 
         Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
             std::pair<float, float>{x, y}, 
@@ -55,9 +65,16 @@ void Program::Update() {
             }
         }
 
-        for (Projectile& p : Projectile::projectiles) { 
-            p.update(); 
+        for (Projectile& p : Projectile::projectiles) 
+        { 
+        p.update();
 
+            if (p.ID == 1 && HitBox::Collision(player->hitBox, p.getHitBox())) 
+            {
+                PlayerReset();
+                p.del = true;
+    
+            }
         }
 
         if (lives <= 0 && pauseFrames <= 0) gameOver = true;
@@ -187,4 +204,5 @@ void Program::Reset() {
     count = 0;
     delay = 0;
     lives = 3;
+    Program();
 }
