@@ -19,10 +19,12 @@ class Program {
         int delay = 0;
         int lives = 3;
         int pauseFrames = 0;
-
+        int score = 0;
+        int scoreNextLife = 1000;
         bool startup = true;
         bool paused = false;
         bool gameOver = false;
+
 
     public:
         Program();
@@ -31,11 +33,15 @@ class Program {
         void Draw();
         void ManageEnemyRespawns();
         void DrawStartup();
+        void DrawScore();
+        void AddScore(int points);
         void DrawPauseScreen();
         void DrawGameOver();
         void KeyInputs();
         void PlayerReset();
         void Reset();
+        //Bonus: Function declaration for drawing floating score text
+        void DrawFloatingScore();
           
         ~Program() {}
 };
