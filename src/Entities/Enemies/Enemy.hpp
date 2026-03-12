@@ -3,7 +3,9 @@
 #include "Math.hpp"
 #include "ImageManager.hpp"
 #include "Animation.hpp"
+#include "SoundManager.hpp" //Added SoundManager so enemy class can access sound triggers
 #include <iostream>
+
 
 class Enemy {
     protected:
@@ -13,11 +15,14 @@ class Enemy {
         bool spawning = false;
         bool frame = false;
         int frameCooldown = 30;
+        //default enemy score
+        int scoreValue = 50;
         
     public:
         int health = 1;
         std::pair<float, float> position;
         HitBox hitBox;
+        int getScore() {return scoreValue;} //Added a getter
 
         inline static float direction = 0.5;
         inline static int directionChange = 100;
@@ -44,7 +49,7 @@ class Enemy {
              }
         }
 
-        static void ManageEnemies(HitBox target) {
+        static void ManageEnemies(HitBox target, int& score)  {  //Add score as a paramater
             for (std::pair<std::pair<float, float>, Enemy*>& p : Enemy::enemies) {
                 p.first.first += (p.first.first == 0) ? 0 : direction;
                 if (p.second) {
@@ -54,10 +59,22 @@ class Enemy {
                         if (p2.ID != 1 && HitBox::Collision(p.second->hitBox, p2.getHitBox())) {
                             p.second->health--;
                             p2.del = true;
+
+                            //Play hit sound if the enemy survives the shot
+                            if (p.second->health > 0) {
+                                PlaySound(SoundManager::hit);
+                            }
                         }
                     }
 
                     if (p.second->health <= 0) {
+                        //Award points for each enemy type
+                        score += p.second->getScore();
+                       
+                        //Play death sound when enemy is destroyed
+                        PlaySound(SoundManager::dead);
+
+
                         Animation::animations.push_back(
                             Animation(p.second->position.first, p.second->position.second, 155, 0, 33, 33, 30, 30, 4, ImageManager::SpriteSheet)
                         );
