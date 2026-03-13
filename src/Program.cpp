@@ -17,8 +17,8 @@ Program::Program() {
         });
 
     for (int i = 0; i < 30; i++) {
-        float x = 250 + 50 * i;
-        float y = 200 + 50 * i;
+        float x = 250 + 50 * (i % 10);
+        float y = 200 + 50 * (i / 10);
 
         Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
             std::pair<float, float>{x, y}, 
@@ -35,7 +35,7 @@ void Program::Update() {
     pauseFrames = std::max(pauseFrames - 1, 0);
 
     if (!startup && !paused && !gameOver && pauseFrames <= 0) {
-        Enemy::ManageEnemies(player->hitBox);
+        ScoreIncrease(Enemy::ManageEnemies(player->hitBox));
         StdEnemy::attackReset();
         ManageEnemyRespawns();
         player->update();
@@ -57,6 +57,10 @@ void Program::Update() {
 
         for (Projectile& p : Projectile::projectiles) { 
             p.update(); 
+            if (p.ID==1 && HitBox::Collision(p.getHitBox(), player->hitBox)) {
+                PlayerReset();
+                p.del = true;
+            }
 
         }
 
@@ -138,12 +142,16 @@ void Program::DrawStartup() {
 void Program::DrawPauseScreen() {
     DrawRectangle(0, 0, (float)GetScreenWidth(), (float)GetScreenHeight(), Color{0, 0, 0, 125});
     DrawText("Paused", (GetScreenWidth() / 2) - 85, GetScreenHeight() / 2 - 60, 48, WHITE);
+    std::string scoreText = "Score: " + std::to_string(score);
+    DrawText(scoreText.c_str(), (GetScreenWidth() / 2) - 80, (GetScreenHeight() / 2) - 10, 32, WHITE);
     DrawText("Press Enter", (GetScreenWidth() / 2) - 75, GetScreenHeight() / 2, 24, GRAY);
 }
 
 void Program::DrawGameOver() {
     DrawRectangle(0, 0, (float)GetScreenWidth(), (float)GetScreenHeight(), Color{0, 0, 0, 125});
     DrawText("Game Over", (GetScreenWidth() / 2) - 380, 50, 144, WHITE);
+    std::string scoreText = "Score: " + std::to_string(score);
+    DrawText(scoreText.c_str(), (GetScreenWidth() / 2) - 80, 220, 32, WHITE);
     DrawText("Press Enter", (GetScreenWidth() / 2) - 75, GetScreenHeight() / 2, 24, GRAY);
 }
 
@@ -152,6 +160,7 @@ void Program::KeyInputs() {
     if (!paused && !startup && IsKeyPressed('O')) gameOver = !gameOver;
     if (!gameOver && !paused && IsKeyPressed('I')) startup = !startup;
     if (IsKeyPressed('H')) HitBox::drawHitbox = !HitBox::drawHitbox;
+    if (IsKeyPressed('K')) ScoreIncrease(500); 
     
     if (gameOver && IsKeyPressed(KEY_ENTER)) {
         gameOver = false;
@@ -187,4 +196,17 @@ void Program::Reset() {
     count = 0;
     delay = 0;
     lives = 3;
+    score = 0;
+}
+
+void Program::ScoreIncrease(int scoreEarned) {
+    score += scoreEarned;
+
+    if (score % 1000 == 0 && score != 0) {
+        lives++;
+        if (lives > 5) {
+            lives = 5;
+        }
+    }
+    
 }
