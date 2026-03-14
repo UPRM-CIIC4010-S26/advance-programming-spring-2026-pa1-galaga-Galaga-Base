@@ -18,7 +18,8 @@ class Enemy {
         int health = 1;
         std::pair<float, float> position;
         HitBox hitBox;
-
+        
+        inline static int score = 0;
         inline static float direction = 0.5;
         inline static int directionChange = 100;
         inline static std::vector<std::pair<std::pair<float, float>, Enemy*>> enemies;
@@ -54,6 +55,12 @@ class Enemy {
                         if (p2.ID != 1 && HitBox::Collision(p.second->hitBox, p2.getHitBox())) {
                             p.second->health--;
                             p2.del = true;
+                            //when projectile hits an enemy
+                             if(p.second ->health > 0){
+                            PlaySound(SoundManager::hit);
+                            }else{//when enemy is defeated
+                                PlaySound(SoundManager::dead);
+                            }
                         }
                     }
 

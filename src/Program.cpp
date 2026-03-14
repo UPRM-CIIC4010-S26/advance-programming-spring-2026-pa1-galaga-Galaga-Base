@@ -17,8 +17,8 @@ Program::Program() {
         });
 
     for (int i = 0; i < 30; i++) {
-        float x = 250 + 50 * i;
-        float y = 200 + 50 * i;
+        float x = 250 + 50 * (i % 10);
+        float y = 200 + 50 * (i / 10);
 
         Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
             std::pair<float, float>{x, y}, 
@@ -34,6 +34,16 @@ void Program::Update() {
     }
     pauseFrames = std::max(pauseFrames - 1, 0);
 
+      // every time the player gains 1000 score, their lives are increased by 1
+     // if the player has 5 lives, they cannot gain another
+      if ( Enemy::score >= LimitScore){
+        LimitScore += 1000;
+        lives = std::min(lives+1,5);
+     }
+    
+
+    
+    
     if (!startup && !paused && !gameOver && pauseFrames <= 0) {
         Enemy::ManageEnemies(player->hitBox);
         StdEnemy::attackReset();
@@ -57,7 +67,11 @@ void Program::Update() {
 
         for (Projectile& p : Projectile::projectiles) { 
             p.update(); 
-
+            
+            if (p.ID == 1 && HitBox::Collision(p.getHitBox(), player->hitBox)){
+                p.del = true;
+                PlayerReset();
+            }
         }
 
         if (lives <= 0 && pauseFrames <= 0) gameOver = true;
@@ -89,7 +103,14 @@ void Program::Draw() {
 void Program::ManageEnemyRespawns() {
     delay = std::max(delay - 1, 0);
 
-    respawnCooldown -= 1;
+    //Respawn cooldown
+    if( Enemy::score >= newLimit){
+        newLimit += 1000;
+         decay = std::min(decay + 1, 8);
+     }
+
+     
+    respawnCooldown -= decay;
     if (respawnCooldown <= 0) {
         respawnCooldown = 1080;
         for (std::pair<std::pair<float, float>, Enemy*>& p : Enemy::enemies) {
@@ -152,7 +173,10 @@ void Program::KeyInputs() {
     if (!paused && !startup && IsKeyPressed('O')) gameOver = !gameOver;
     if (!gameOver && !paused && IsKeyPressed('I')) startup = !startup;
     if (IsKeyPressed('H')) HitBox::drawHitbox = !HitBox::drawHitbox;
-    
+    //when you press ’K’ the score increases by 500
+    if (IsKeyPressed('K')){
+        Enemy::score += 500;
+    }
     if (gameOver && IsKeyPressed(KEY_ENTER)) {
         gameOver = false;
         Reset();
@@ -160,6 +184,9 @@ void Program::KeyInputs() {
 
     if (startup && IsKeyPressed(KEY_ENTER)) {
         startup = false;
+        //added background music
+        PlaySound(SoundManager::backgroundMusic);
+        SetSoundVolume(SoundManager::backgroundMusic, 0.2f);
     }
 
     if (!startup && !paused && !gameOver && pauseFrames <= 0) player->keyInputs();
@@ -187,4 +214,24 @@ void Program::Reset() {
     count = 0;
     delay = 0;
     lives = 3;
+
+    Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+        std::pair<float, float>{350, 150},
+        new SpEnemy(350, 150)
+    });
+
+    Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+        std::pair<float, float>{600, 150},
+        new SpEnemy(600, 150)
+    });
+
+    for (int i = 0; i < 30; i++) {
+        float x = 250 + 50 * (i % 10);
+        float y = 200 + 50 * (i / 10);
+
+        Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+            std::pair<float, float>{x, y},
+            new StdEnemy(x, y)
+        });
+    }
 }
