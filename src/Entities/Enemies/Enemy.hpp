@@ -4,7 +4,7 @@
 #include "ImageManager.hpp"
 #include "Animation.hpp"
 #include <iostream>
-
+#include "SoundManager.hpp"
 class Enemy {
     protected:
         float angle = 90;
@@ -13,7 +13,8 @@ class Enemy {
         bool spawning = false;
         bool frame = false;
         int frameCooldown = 30;
-        
+        int scoreValue;
+
     public:
         int health = 1;
         std::pair<float, float> position;
@@ -44,7 +45,7 @@ class Enemy {
              }
         }
 
-        static void ManageEnemies(HitBox target) {
+        static void ManageEnemies(HitBox target, int &score) {
             for (std::pair<std::pair<float, float>, Enemy*>& p : Enemy::enemies) {
                 p.first.first += (p.first.first == 0) ? 0 : direction;
                 if (p.second) {
@@ -54,10 +55,13 @@ class Enemy {
                         if (p2.ID != 1 && HitBox::Collision(p.second->hitBox, p2.getHitBox())) {
                             p.second->health--;
                             p2.del = true;
+                             if (p.second->health > 0) {PlaySound(SoundManager::hit);} 
+                             else { PlaySound(SoundManager::dead); }
                         }
                     }
 
                     if (p.second->health <= 0) {
+                        score += p.second->scoreValue;
                         Animation::animations.push_back(
                             Animation(p.second->position.first, p.second->position.second, 155, 0, 33, 33, 30, 30, 4, ImageManager::SpriteSheet)
                         );

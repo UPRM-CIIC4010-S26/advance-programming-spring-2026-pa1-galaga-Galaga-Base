@@ -1,6 +1,9 @@
 #include "Program.hpp"
 
 Program::Program() {
+
+    score = 0;
+
     Background::sideWalls = std::pair<HitBox, HitBox>{ 
         HitBox(0, 0, 10, GetScreenHeight()), 
         HitBox(GetScreenWidth() - 10, 0, 10, GetScreenHeight())
@@ -16,18 +19,28 @@ Program::Program() {
             new SpEnemy(600, 150)
         });
 
-    for (int i = 0; i < 30; i++) {
-        float x = 250 + 50 * i;
-        float y = 200 + 50 * i;
+    float x = 250;
+float y = 200;
 
-        Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
-            std::pair<float, float>{x, y}, 
-            new StdEnemy(x, y)
-        });
+for (int i = 0; i < 30; i++) {
+    Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+        std::pair<float, float>{x, y}, 
+        new StdEnemy(x, y)
+    });
+
+    x += 50;
+
+    if ((i + 1) % 10 == 0) {
+        x = 250;
+        y += 50;
     }
 }
+        };
+    
+
 
 void Program::Update() {
+    if(score >= extraLifeScore){if(lives < maxLives){lives++;} extraLifeScore += 1000;}
     for (Animation& a : Animation::animations) a.update();
     for (int i = 0; i < Animation::animations.size(); i++) {
         if (Animation::animations[i].done) Animation::animations.erase(Animation::animations.begin() + i);
@@ -35,7 +48,7 @@ void Program::Update() {
     pauseFrames = std::max(pauseFrames - 1, 0);
 
     if (!startup && !paused && !gameOver && pauseFrames <= 0) {
-        Enemy::ManageEnemies(player->hitBox);
+        Enemy::ManageEnemies(player->hitBox, score);
         StdEnemy::attackReset();
         ManageEnemyRespawns();
         player->update();
@@ -57,6 +70,9 @@ void Program::Update() {
 
         for (Projectile& p : Projectile::projectiles) { 
             p.update(); 
+            if (p.ID == 1 && HitBox::Collision(player->hitBox, p.getHitBox())) {
+        PlayerReset();
+    }
 
         }
 
@@ -70,6 +86,9 @@ void Program::Draw() {
     background.Draw();
     if (pauseFrames <= 0 && !gameOver) player->draw();
     for (Animation& a : Animation::animations) a.draw();
+
+    DrawText(TextFormat("Score: %i", score), 10, 10, 24, WHITE);
+    DrawText(TextFormat("Lives: %i", lives), 10, 40, 24, WHITE);
 
     for (int i = 0; i < lives; i++) {
          DrawTexturePro(ImageManager::SpriteSheet, Rectangle{0, 0, 17, 18}, 
@@ -87,11 +106,15 @@ void Program::Draw() {
 }
 
 void Program::ManageEnemyRespawns() {
+
+    int minRespawnCooldown = 300;
+    baseRespawnCooldown = std::max(1080 - score / 500, minRespawnCooldown);
+    
     delay = std::max(delay - 1, 0);
 
-    respawnCooldown -= 1;
+    respawnCooldown = std::max(respawnCooldown - 1, 0);
     if (respawnCooldown <= 0) {
-        respawnCooldown = 1080;
+        respawnCooldown = baseRespawnCooldown;
         for (std::pair<std::pair<float, float>, Enemy*>& p : Enemy::enemies) {
             if (!p.second && p.first.second != 150) {
                 int eType = GetRandomValue(1, 3);
@@ -150,6 +173,7 @@ void Program::DrawGameOver() {
 void Program::KeyInputs() {
     if ((!gameOver && !startup && IsKeyPressed('P')) || (paused && IsKeyPressed(KEY_ENTER))) paused = !paused;
     if (!paused && !startup && IsKeyPressed('O')) gameOver = !gameOver;
+    if (!gameOver && IsKeyPressed('K'))score += 500;
     if (!gameOver && !paused && IsKeyPressed('I')) startup = !startup;
     if (IsKeyPressed('H')) HitBox::drawHitbox = !HitBox::drawHitbox;
     
@@ -180,6 +204,8 @@ void Program::PlayerReset() {
 
 void Program::Reset() {
     Enemy::enemies.clear();
+    score = 0;
+    extraLifeScore = 1000;
     StdEnemy::attackInProgress = false;
     player = new Player((GetScreenWidth() / 2) - 15, GetScreenHeight() * 0.75f);
     respawnCooldown = 1080;
@@ -187,4 +213,30 @@ void Program::Reset() {
     count = 0;
     delay = 0;
     lives = 3;
+     Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+        std::pair<float, float>{350, 150}, 
+        new SpEnemy(350, 150)
+    });
+
+    Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+        std::pair<float, float>{600, 150}, 
+        new SpEnemy(600, 150)
+    });
+
+    float x = 250;
+    float y = 200;
+
+    for (int i = 0; i < 30; i++) {
+        Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+            std::pair<float, float>{x, y}, 
+            new StdEnemy(x, y)
+        });
+
+        x += 50;
+
+        if ((i + 1) % 10 == 0) {
+            x = 250;
+            y += 50;
+        }
+    }
 }
