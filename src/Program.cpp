@@ -17,8 +17,8 @@ Program::Program() {
         });
 
     for (int i = 0; i < 30; i++) {
-        float x = 250 + 50 * i;
-        float y = 200 + 50 * i;
+        float x = 250 + 50 * (i%10); //restart x cuando ultimo digito =0
+        float y = 200 + 50 * (i/10); //para q quede en filas
 
         Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
             std::pair<float, float>{x, y}, 
@@ -35,7 +35,13 @@ void Program::Update() {
     pauseFrames = std::max(pauseFrames - 1, 0);
 
     if (!startup && !paused && !gameOver && pauseFrames <= 0) {
-        Enemy::ManageEnemies(player->hitBox);
+        score += Enemy::ManageEnemies(player->hitBox);
+
+        if (score >= nextLifeScore) {
+            if (lives < 5) {
+                lives++;}
+            nextLifeScore += 1000; } //cuando tenga 1000 en score add 1 life//
+
         StdEnemy::attackReset();
         ManageEnemyRespawns();
         player->update();
@@ -57,12 +63,13 @@ void Program::Update() {
 
         for (Projectile& p : Projectile::projectiles) { 
             p.update(); 
-
+            if (p.ID != 0 && HitBox::Collision(player->hitBox,p.getHitBox())) //si id no es 0 es enemigo, y HitBox devuelve su se tocan o no//
+                PlayerReset();  //si toca renicia//
         }
 
         if (lives <= 0 && pauseFrames <= 0) gameOver = true;
-        Projectile::CleanProjectiles();
         Projectile::ProjectileCollision();
+        Projectile::CleanProjectiles();
     }
 }
 
@@ -81,6 +88,8 @@ void Program::Draw() {
     for (Projectile p : Projectile::projectiles) p.draw();
     for (std::pair<std::pair<float, float>, Enemy*>& p : Enemy::enemies) if (p.second) p.second->draw();
 
+    DrawScore(); // para display score//
+    DrawLives(); // para display lives//
     if (startup) DrawStartup();
     if (paused) DrawPauseScreen();
     if (gameOver) DrawGameOver();
@@ -89,7 +98,13 @@ void Program::Draw() {
 void Program::ManageEnemyRespawns() {
     delay = std::max(delay - 1, 0);
 
-    respawnCooldown -= 1;
+    //respawnCooldown -= 1;//
+    int newSpeed = 1+score /1000; //mas score mas fast//
+    if (newSpeed > 6) {
+        newSpeed = 6; }
+
+    respawnCooldown -= newSpeed;
+
     if (respawnCooldown <= 0) {
         respawnCooldown = 1080;
         for (std::pair<std::pair<float, float>, Enemy*>& p : Enemy::enemies) {
@@ -147,6 +162,14 @@ void Program::DrawGameOver() {
     DrawText("Press Enter", (GetScreenWidth() / 2) - 75, GetScreenHeight() / 2, 24, GRAY);
 }
 
+void Program::DrawScore() {
+    DrawText(TextFormat("Score: %i", score), 20, 20, 30, WHITE);  //display score //
+}
+
+void Program::DrawLives() {
+    DrawText(TextFormat("Lives: %i", lives), 20, 60, 30, WHITE);
+}
+
 void Program::KeyInputs() {
     if ((!gameOver && !startup && IsKeyPressed('P')) || (paused && IsKeyPressed(KEY_ENTER))) paused = !paused;
     if (!paused && !startup && IsKeyPressed('O')) gameOver = !gameOver;
@@ -164,6 +187,7 @@ void Program::KeyInputs() {
 
     if (!startup && !paused && !gameOver && pauseFrames <= 0) player->keyInputs();
    
+    if (IsKeyPressed('K')) score += 500;
 }
 
 void Program::PlayerReset() {
@@ -187,4 +211,27 @@ void Program::Reset() {
     count = 0;
     delay = 0;
     lives = 3;
+    score = 0;
+    nextLifeScore = 1000;
+
+    //crear los enemigos, mismos del codigo //
+    Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+            std::pair<float, float>{350, 150}, 
+            new SpEnemy(350, 150)
+        });
+
+    Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+            std::pair<float, float>{600, 150}, 
+            new SpEnemy(600, 150)
+        });
+
+    for (int i = 0; i < 30; i++) {
+        float x = 250 + 50 * (i%10); //restart x cuando ultimo digito =0
+        float y = 200 + 50 * (i/10); //para q quede en filas
+
+        Enemy::enemies.push_back(std::pair<std::pair<float, float>, Enemy*> {
+            std::pair<float, float>{x, y}, 
+            new StdEnemy(x, y)
+        });
+    }
 }
