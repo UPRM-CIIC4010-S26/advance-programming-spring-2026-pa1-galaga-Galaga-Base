@@ -19,10 +19,13 @@ class Program {
         int delay = 0;
         int lives = 3;
         int pauseFrames = 0;
+        int score = 0;
+
 
         bool startup = true;
         bool paused = false;
         bool gameOver = false;
+        Music bgm;
 
     public:
         Program();
